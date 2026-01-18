@@ -20,9 +20,7 @@ XoneK2.layerButtonColors = {
     green: 0x14,
 }
 XoneK2.deckBottomButtonLayers = [
-    { name: 'intro_outro', layerButtonNoteNumber: XoneK2.layerButtonColors.amber },
-    { name: 'hotcue', layerButtonNoteNumber: XoneK2.layerButtonColors.red },
-    { name: 'loop', layerButtonNoteNumber: XoneK2.layerButtonColors.green },];
+    { name: 'hotcue', layerButtonNoteNumber: XoneK2.layerButtonColors.red },];
 
 // Multiple K2s/K1s can be connected via X-Link and plugged in with one USB
 // cable. The MIDI messages of the controllers can be distinguished by setting
@@ -508,49 +506,13 @@ XoneK2.Deck = function (column, deckNumber, midiChannel) {
         theDeck.bottomButtonLayers[layerName][1] = playButton; // Bottom 1 Static
         theDeck.bottomButtonLayers[layerName][2] = cueButton;  // Bottom 2 Static
         theDeck.bottomButtonLayers[layerName][3] = item3;      // Bottom 3 Static-ish
-        theDeck.bottomButtonLayers[layerName][4] = item4;      // Bottom 4 Static-ish
+        theDeck.bottomButtonLayers[layerName][4] = pflButton;  // Bottom 4 Static PFL
     };
 
-    // Intro/Outro Layer
-    buildLayer('intro_outro',
-        new CueAndSeekButton({ cueName: "outro_start", seekRate: XoneK2.seekRateSlow, color: XoneK2.color.amber }),
-        new CueAndSeekButton({ cueName: "outro_end", seekRate: -1 * XoneK2.seekRateSlow, color: XoneK2.color.amber })
-    );
-
-    // Hotcue Layer
+    // Hotcue Layer (Only Layer)
     buildLayer('hotcue',
         new CueAndSeekButton({ cueName: "hotcue_3", seekRate: XoneK2.seekRateSlow, color: XoneK2.color.red }),
         new CueAndSeekButton({ cueName: "hotcue_4", seekRate: -1 * XoneK2.seekRateSlow, color: XoneK2.color.red })
-    );
-
-    // Loop Layer
-    buildLayer('loop',
-        new components.Button({ // Old Bottom 3 -> Remains Bottom 3
-            unshift: function () { this.inKey = 'loop_double'; this.input = components.Button.prototype.input; },
-            shift: function () { this.inKey = 'beatjump_forward'; this.input = components.Button.prototype.input; },
-            supershift: function () {
-                this.input = function (channel, control, value, status) {
-                    if (this.isPress(channel, control, value, status)) {
-                        engine.setValue(this.group, 'beatjump_size', engine.getValue(this.group, 'beatjump_size') * 2);
-                    }
-                };
-            },
-            trigger: function () { this.send(this.on); },
-            color: XoneK2.color.amber,
-        }),
-        new components.Button({ // Old Bottom 4 -> Remains Bottom 4
-            unshift: function () { this.inKey = 'loop_halve'; this.input = components.Button.prototype.input; },
-            shift: function () { this.inKey = 'beatjump_backward'; this.input = components.Button.prototype.input; },
-            supershift: function () {
-                this.input = function (channel, control, value, status) {
-                    if (this.isPress(channel, control, value, status)) {
-                        engine.setValue(this.group, 'beatjump_size', engine.getValue(this.group, 'beatjump_size') / 2);
-                    }
-                };
-            },
-            trigger: function () { this.send(this.on); },
-            color: XoneK2.color.amber,
-        })
     );
 
     // Initialize with first layer
@@ -579,79 +541,10 @@ XoneK2.Deck = function (column, deckNumber, midiChannel) {
 XoneK2.Deck.prototype = new components.Deck([1]);
 
 XoneK2.decksLayerButton = function (channel, control, value, status) {
-    if (!XoneK2.controllers[channel].isShifted) {
-        // Cycle the deck layers
-        if (components.Button.prototype.isPress(channel, control, value, status)) {
-            XoneK2.controllers[channel].deckLayerIndex++;
-            if (XoneK2.controllers[channel].deckLayerIndex === XoneK2.deckBottomButtonLayers.length) {
-                XoneK2.controllers[channel].deckLayerIndex = 0;
-            }
-            var newLayer = XoneK2.deckBottomButtonLayers[XoneK2.controllers[channel].deckLayerIndex];
-
-            for (var x = 1; x <= 4; ++x) {
-                var deckColumn = XoneK2.controllers[channel].columns[x];
-                if (!(deckColumn instanceof components.Deck)) {
-                    continue;
-                }
-
-                // Disconnect old buttons
-                deckColumn.bottomButtons.forEachComponent(function (c) {
-                    c.disconnect();
-                });
-                // Top buttons are static, don't disconnect
-
-                // Swap layers
-                deckColumn.bottomButtons = deckColumn.bottomButtonLayers[newLayer.name];
-                // Top buttons don't swap
-
-                // Connect new buttons
-                deckColumn.bottomButtons.forEachComponent(function (c) {
-                    c.connect();
-                    c.trigger();
-                });
-                // Top buttons check (optional, but good for consistency or LED refresh if needed)
-                deckColumn.topButtons.forEachComponent(function (c) {
-                    c.trigger();
-                });
-            }
-            midi.sendShortMsg(status, newLayer.layerButtonNoteNumber, 0x7F);
-        }
-    } else {
-        if (components.Button.prototype.isPress(channel, control, value, status)) {
-            // Activate supershift mode
-            var supershift = function (c) {
-                if (c.supershift !== undefined) {
-                    c.supershift();
-                }
-            };
-
-            for (var x = 1; x <= 4; ++x) {
-                var deckColumn = XoneK2.controllers[channel].columns[x];
-                if (!(deckColumn instanceof components.Deck)) {
-                    continue;
-                }
-                deckColumn.forEachComponent(supershift);
-                deckColumn.bottomButtons.forEachComponent(supershift);
-            }
-        } else {
-            // Shift button is still held down, so exit supershift mode by going back to
-            // plain shift mode
-            var shift = function (c) {
-                if (c.supershift !== undefined) {
-                    c.shift();
-                }
-            };
-
-            for (var x = 1; x <= 4; ++x) {
-                var deckColumn = XoneK2.controllers[channel].columns[x];
-                if (!(deckColumn instanceof components.Deck)) {
-                    continue;
-                }
-                deckColumn.forEachComponent(shift);
-                deckColumn.bottomButtons.forEachComponent(shift);
-            }
-        }
-    }
+    // Only set the Red LED, no cycling
+    XoneK2.controllers[channel].deckLayerIndex = 0;
+    var redNote = XoneK2.layerButtonColors.red;
+    midi.sendShortMsg(0x90 + channel, redNote, 0x7F);
 };
 
 XoneK2.EffectUnit = function (column, unitNumber, midiChannel, twoDeck) {
