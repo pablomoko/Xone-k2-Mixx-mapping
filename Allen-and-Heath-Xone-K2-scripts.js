@@ -110,84 +110,28 @@ XoneK2.shutdown = function (id) {
 
 
 XoneK2.decksBottomLeftEncoderPress = function (channel, control, value, status) {
-    XoneK2.controllers[channel].leftEncoderIsPressed = (status & 0xF0) === 0x90;
-    if (XoneK2.controllers[channel].isShifted && XoneK2.controllers[channel].leftEncoderIsPressed) {
-        script.toggleControl('[Master]', 'headSplit');
+    if ((status & 0xF0) === 0x90) { // Press
+        engine.setValue("[Channel1]", "LoadSelectedTrack", 1);
     }
 };
 XoneK2.decksBottomLeftEncoder = function (channel, control, value, status) {
-    if (!XoneK2.controllers[channel].isShifted) {
-        if (!XoneK2.controllers[channel].leftEncoderIsPressed) {
-            var bpm = engine.getValue("[InternalClock]", "bpm");
-            if (value === 1) {
-                bpm += 0.1;
-            } else {
-                bpm -= 0.1;
-            }
-            engine.setValue("[InternalClock]", "bpm", bpm);
-        } else {
-            var mix = engine.getValue("[Master]", "headMix");
-            if (value === 1) {
-                mix += 1;
-            } else {
-                mix -= 1;
-            }
-            engine.setValue("[Master]", "headMix", mix);
-        }
-    } else {
-        var gain = engine.getValue("[Master]", "headGain");
-        if (value === 1) {
-            gain += 0.025;
-        } else {
-            gain -= 0.025;
-        }
-        engine.setValue("[Master]", "headGain", gain);
+    if (value === 1) { // Rotate Right
+        engine.setValue("[Library]", "MoveHorizontal", 1);
+    } else { // Rotate Left
+        engine.setValue("[Library]", "MoveHorizontal", -1);
     }
 };
 
 XoneK2.decksBottomRightEncoderPress = function (channel, control, value, status) {
-    XoneK2.controllers[channel].rightEncoderIsPressed = (status & 0xF0) === 0x90;
-    if (XoneK2.controllers[channel].rightEncoderIsPressed) {
-        for (var x = 1; x <= 4; ++x) {
-            var deckColumn = XoneK2.controllers[channel].columns[x];
-            if (!(deckColumn instanceof components.Deck)) {
-                continue;
-            }
-            deckColumn.topButtons[3].startDeckPickMode();
-        }
-    } else {
-        for (var x = 1; x <= 4; ++x) {
-            var deckColumn = XoneK2.controllers[channel].columns[x];
-            if (!(deckColumn instanceof components.Deck)) {
-                continue;
-            }
-            deckColumn.topButtons[3].stopDeckPickMode();
-        }
-
-        if (XoneK2.controllers[channel].deckPicked === true) {
-            XoneK2.controllers[channel].deckPicked = false;
-        } else {
-            engine.setValue("[Playlist]", "LoadSelectedIntoFirstStopped", 1);
-        }
+    if ((status & 0xF0) === 0x90) { // Press
+        engine.setValue("[Channel2]", "LoadSelectedTrack", 1);
     }
 };
 XoneK2.decksBottomRightEncoder = function (channel, control, value, status) {
-    if (!XoneK2.controllers[channel].isShifted) {
-        var bpm = engine.getValue("[InternalClock]", "bpm");
-        if (value === 1) {
-            engine.setValue("[Playlist]", "SelectNextTrack", 1);
-        } else {
-            engine.setValue("[Playlist]", "SelectPrevTrack", 1);
-        }
-        engine.setValue("[InternalClock]", "bpm", bpm);
-    } else {
-        var gain = engine.getValue("[Master]", "gain");
-        if (value === 1) {
-            gain += 0.025;
-        } else {
-            gain -= 0.025;
-        }
-        engine.setValue("[Master]", "gain", gain);
+    if (value === 1) { // Rotate Right
+        engine.setValue("[Library]", "MoveVertical", 1);
+    } else { // Rotate Left
+        engine.setValue("[Library]", "MoveVertical", -1);
     }
 };
 

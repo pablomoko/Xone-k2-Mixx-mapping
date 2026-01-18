@@ -45,6 +45,12 @@ The bottom row is prioritized for essential deck controls:
   - **Column 1:** Row 1 (Enable Unit 1 on Deck 1), Row 2 (Enable Unit 2 on Deck 1).
   - **Column 4:** Row 1 (Enable Unit 1 on Deck 2), Row 2 (Enable Unit 2 on Deck 2).
 
+### Bottom Encoders & Switches
+- **Left Encoder (0x14)**: Navigate Side Bar (Folders/Playlists).
+- **Left Switch (0x0D)**: Load selected track to **Deck 1**.
+- **Right Encoder (0x15)**: Navigate Track List.
+- **Right Switch (0x0E)**: Load selected track to **Deck 2**.
+
 ### 4. Loops & Navigation (Encoders)
 - **Outer Encoders (Col 1 & 4):**
   - **Rotate:** Loop Double / Loop Halve.
