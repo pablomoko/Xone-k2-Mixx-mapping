@@ -668,6 +668,9 @@ XoneK2.EffectUnit = function (column, unitNumber, midiChannel, twoDeck) {
 
     var unitString = '[EffectRack1_EffectUnit' + unitNumber + ']';
 
+    // ... existing code ...
+
+
     this.hadParametersShowing = engine.getValue(unitString, 'show_parameters');
     this.hadFocusShowing = engine.getValue(unitString, 'show_focus');
 
@@ -973,3 +976,5 @@ XoneK2.effectsLayerButton = function (channel, control, value, status) {
         }
     }
 };
+
+
